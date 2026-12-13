@@ -368,7 +368,7 @@ function scoreOfflineAnswer({ question, candidateAnswer, domain }) {
 
   return [
     '## Evaluation & Rubric Score',
-    `- **Overall Score:** ${score}/10 *(Built-in Heuristic Rubric — configure Gemini, Portkey, or a connected CLI agent for full LLM coaching)*`,
+    `- **Heuristic Feedback Score:** ${score}/10 *(Built-in Heuristic Rubric — configure Gemini, Portkey, or a connected CLI agent for full LLM coaching)*`,
     '- **Note:** This offline estimate uses length and keywords. It does not check whether your answer is correct or relevant.',
     `- **Length:** ${words >= 35 ? 'Longer response' : 'Brief response'} (${words} words)`,
     `- **Structure & Signals:** ${hasStructure ? 'Structure terms found' : 'No structure terms found'} | ${hasMetricsOrComplexity ? 'Technical terms found' : 'No technical terms found'}`,

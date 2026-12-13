@@ -5,7 +5,7 @@ const {scoreOfflineAnswer} = require('../../src/services/ai/interview-practice')
 
 function baseline(item, answer) {
   const text = scoreOfflineAnswer({question:item.question, candidateAnswer:answer, domain:item.domain});
-  const match = text.match(/\*\*Overall Score:\*\*\s*(\d+(?:\.\d+)?)\/10/);
+  const match = text.match(/\*\*Heuristic Feedback Score:\*\*\s*(\d+(?:\.\d+)?)\/10/);
   if (!match) throw new Error('Offline score format changed');
   return Number(match[1]);
 }
