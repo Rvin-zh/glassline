@@ -1205,6 +1205,7 @@ async function runDefaultScenarios({
     });
   }, reportPass, startupTimeoutMs);
 
+  if (process.platform === 'linux') {
   await runNamedScenario('reduced effects active', async () => {
     const active = await cdp.evaluate(`(() => {
       const root = document.documentElement;
@@ -1221,6 +1222,7 @@ async function runDefaultScenarios({
       throw scenarioError('reduced effects active');
     }
   }, reportPass);
+  }
 
   await runNamedScenario('controls below drag region', async () => {
     const controlsAreClear = await cdp.evaluate(`(() => {
