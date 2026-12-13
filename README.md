@@ -1,183 +1,113 @@
-# Glassline — Interactive Interview Practice Simulator & Multi-Agent Coaching Studio
+# Glassline
 
-> **Academic & Career-Readiness Engineering Platform** combining structured text-based mock interviews, rubric-driven answer rewriting (**"How to Respond Instead"**), personalized **Actionable Improvement Plans**, and native **Model Context Protocol (MCP)** + **REST** connectivity for **Cursor**, **Claude Code**, **Antigravity**, and **OpenAI Codex CLI**.
+Glassline is a desktop interview-practice application adapted from Open-Cluely. It helps users practise answering questions, review structured feedback, and continue the workflow from supported coding agents through MCP.
 
----
+Choose a domain, answer a question in writing, and receive feedback with suggestions for a stronger response. Glassline can use a configured AI provider or fall back to a local question bank and a basic heuristic when a provider is unavailable.
 
-## Project Motivation & Academic Framing
-
-Traditional interview preparation tools either rely on static question banks without personalized critique, or focus on real-time meeting overlays unsuitable for transparent academic study. **Glassline** is re-architected around deliberate, reflective text-based interview training:
-
-1. **Interactive Text Q&A Loop:** The AI interviewer poses a single targeted technical or behavioral question tailored to the student or candidate's domain (`coding`, `system-design`, `behavioral`, `conceptual`, or `mixed`), target seniority (`junior` to `staff`), preferred programming language, and pinned resume / role context.
-2. **Written Candidate Reasoning:** Instead of passive consumption, the learner writes out a structured technical explanation, code design, or STAR story in text.
-3. **Structured Critique, Rewrite & Study Plan:** Glassline evaluates the written submission across four fixed sections:
-   - `## Evaluation & Rubric Score` — Numerical score (`/10`) plus ratings for clarity, technical depth, structure, and completeness.
-   - `## Strengths & Gaps` — Concrete strengths preserved alongside missing edge cases, complexity bounds, failure modes, or unclear framing.
-   - `## How to Respond Instead (Model Answer)` — A complete, interview-ready rewrite modeling high-signal phrasing and trade-offs.
-   - `## Actionable Improvement Plan` — Focused follow-up drills, conceptual topics to review, and a targeted follow-up question.
-4. **Offline Rubric Fallback + Cloud LLM Support:** Works out-of-the-box for offline evaluation and automated academic demos via deterministic heuristic scoring (`Built-in Rubric Mode`), and seamlessly upgrades to live streaming AI generation when Gemini or Portkey credentials (or a connected CLI agent) are configured.
-5. **First-Class Multi-Agent Interoperability:** Exposes candidate context, mock-interview generation/evaluation, and persistent study notes directly to **Cursor**, **Claude Code**, **Antigravity**, and **OpenAI Codex** through a zero-dependency stdio MCP server, a localhost companion HTTP bridge, and outbound CLI adapters.
-
----
-
-## System Architecture
+## Practice workflow
 
 ```mermaid
-flowchart LR
-  subgraph Agents["External Coding & Career Agents"]
-    CUR["Cursor (.cursor/mcp.json)"]
-    CC["Claude Code (.mcp.json / CLAUDE.md)"]
-    AGY["Antigravity (mcp_config.json / SKILL.md)"]
-    CDX["OpenAI Codex (config.toml / AGENTS.md)"]
-  end
-
-  subgraph Bridge["Glassline Integration Layer"]
-    MCP["MCP Stdio Server\nsource/src/mcp/glassline-mcp-server.js"]
-    REST["Localhost Companion Bridge\n127.0.0.1:7823/api/agent/*"]
-  end
-
-  subgraph Core["Core Practice & AI Services"]
-    PRAC["Interview Practice Service\nsource/src/services/ai/interview-practice.js"]
-    FAC["Assistant Facade & Prompts\nassistant-facade.js / prompts.js"]
-    STATE["Sealed App State & Sessions\napp-state.js / interview-sessions.js"]
-    CLI["Outbound CLI Adapter\ncli-agent-service.js"]
-  end
-
-  subgraph Desktop["Electron Coaching Studio"]
-    MAIN["Main Process & IPC\nstart-application.js / ipc.js"]
-    UI["Renderer UI\nAsk Question -> Coach & Plan"]
-  end
-
-  Agents <-->|"JSON-RPC 2.0 (NDJSON / Content-Length)"| MCP
-  MCP <-->|"Probes when desktop app is running"| REST
-  MCP <-->|"Direct local execution fallback"| PRAC
-  REST <--> MAIN
-  MAIN <--> PRAC
-  PRAC <--> FAC
-  FAC <--> CLI
-  PRAC <--> STATE
-  MAIN <--> UI
+flowchart TD
+    A[Choose a practice domain] --> B[Ask a question]
+    B --> C[Write an answer]
+    C --> D[Get coaching feedback]
+    D --> E[Review and try again]
+    E --> B
 ```
 
----
+In the desktop app, select a domain and click **Ask Question**. Enter your response, then use **Coach & Plan** or submit it through the composer. Feedback includes a score, strengths and gaps, a model response, and an improvement plan. Available domains include coding, system design, behavioral, CS concepts and mixed practice.
 
-## Key Capabilities
+A configured AI provider generates questions and feedback from prompts. Without one, Glassline uses a local question bank and offline feedback. The offline score is based on response length and keyword signals: **it does not determine whether the answer is correct or relevant**. AI-generated feedback can also be wrong and should be reviewed critically.
 
-| Capability | Module | Description |
-| :--- | :--- | :--- |
-| **Practice Question Generator** | `source/src/services/ai/interview-practice.js` | Generates non-repeating questions across `mixed`, `coding`, `system-design`, `behavioral`, and `conceptual` domains with difficulty calibration (`junior`, `mid`, `senior`, `staff`). |
-| **Rubric Evaluator & Model Rewriter** | `source/src/services/ai/interview-practice.js` | Scores written answers and returns `Evaluation & Rubric Score`, `Strengths & Gaps`, `How to Respond Instead (Model Answer)`, and `Actionable Improvement Plan`. |
-| **Desktop Practice UI** | `source/src/windows/assistant/` | Domain selector (`#practice-domain-select`), `Ask Question` (`#practice-question-btn`), `Coach & Plan` (`#practice-evaluate-btn`), and automatic evaluation on chat submission during active rounds. |
-| **Multi-Agent MCP Server** | `source/src/mcp/glassline-mcp-server.js` | Exposes 6 MCP tools and 2 resources over stdio (`Content-Length` & NDJSON auto-detection). |
-| **Localhost Companion REST API** | `source/src/main-process/features/mobile-server/server.js` | Loopback-only endpoints (`GET /api/agent/status`, `GET /api/agent/context`, `POST /api/agent/practice/question`, `POST /api/agent/practice/evaluate`) synchronized with the live desktop session. |
-| **Outbound CLI Agent Adapter** | `source/src/services/ai/cli-agent-service.js` | `contracts.js`-compliant adapter invoking `claude`, `codex`, `agy`, or `cursor` CLIs for local workflows. |
-| **Encrypted State & Context Controls** | `source/src/services/state/app-state.js` | Persists API keys, pinned resume/job descriptions, durable study notes, and archived practice sessions (`MAX_INTERVIEW_SESSIONS = 10`). |
+## How it fits together
 
----
+```mermaid
+flowchart TD
+    UI[Electron desktop interface] <--> IPC[Main process and IPC]
+    IPC <--> Practice[Interview practice service]
+    Practice --> Provider[Configured AI provider]
+    Practice --> Offline[Offline questions and heuristic]
+    Agent[Coding agent] <--> MCP[MCP server]
+    MCP <--> Bridge[Local companion API]
+    Bridge <--> IPC
+    MCP -.-> Practice
+```
 
-## Quick Start
+The desktop renderer communicates with the Electron main process through IPC. The practice service selects a configured AI adapter or the offline fallback. Coding agents can connect to the MCP server; when the desktop companion is available, the server can use its local API to work with the active session. The MCP server can also run with a local fallback when the desktop app is closed.
 
-### 1. Install Dependencies
+Glassline includes context and session management, an agent bridge, and adapters for supported CLI agents. The mobile server also serves a LAN companion; the `/api/agent/*` endpoints are restricted to loopback connections. See the [architecture guide](docs/ARCHITECTURE.md) for implementation details.
+
+## Quick start
+
+**Requirements:** Node.js 20 or newer and npm. Electron requires a supported desktop environment.
+
 ```bash
 git clone https://github.com/Rvin-zh/glassline.git
 cd glassline/source
 npm ci
+npm start
 ```
 
-### 2. Generate & Verify Agent Integrations (Cursor, Claude Code, Antigravity, Codex)
-```bash
-npm run agents:setup
-npm run agents:verify
-```
-This validates all 9 generated integration files and runs an end-to-end stdio MCP handshake verifying tool discovery, practice question generation, answer evaluation, and durable study note persistence.
+The commands below assume you are still in `glassline/source`:
 
-### 3. Run Automated Tests
 ```bash
-cd source
+# Unit and integration tests
 npm test
+
+# Verify integration configuration and MCP handshake
+npm run agents:verify
+
+# Electron end-to-end test (requires a suitable desktop environment)
+npm run test:e2e
+
+# Start the MCP server independently
+npm run mcp
 ```
 
-### 4. Launch the Desktop Coaching Studio or Standalone MCP Server
+Platform-specific instructions: [macOS](source/MAC.md) · [Fedora/Linux](source/FEDORA.md) · [build instructions](source/BUILD_INSTRUCTIONS.md).
+
+## AI and agent connections
+
+Configure a supported provider in the application for AI-generated responses. The codebase includes Gemini and Portkey adapters, plus adapters for supported local CLI agents. Provider availability and credentials determine which features are available; the offline fallback remains a limited heuristic.
+
+| Agent | Project configuration |
+| --- | --- |
+| Cursor | [`.cursor/mcp.json`](.cursor/mcp.json) |
+| Claude Code | [`.mcp.json`](.mcp.json) |
+| Antigravity | [`integrations/antigravity/`](integrations/antigravity/) |
+| OpenAI Codex | [`integrations/codex/config.toml`](integrations/codex/config.toml) |
+
+To regenerate integration configuration, run `npm run agents:setup` from `source/`. The [agent integration guide](docs/AGENT_INTEGRATIONS.md) covers setup and supported tools. The [API and MCP reference](docs/API_AND_MCP_REFERENCE.md) describes the interfaces.
+
+## Evaluation and limitations
+
+The repository includes a small, separate [synthetic evaluation pilot](docs/EVALUATION_PILOT_RESULTS.md). It compares the existing offline heuristic with an experimental lexical scorer on 12 deliberately constructed examples involving generic padding, paraphrases and negation. Both approaches have important failure cases. The experimental scorer is **not connected to the production app**; the pilot does not establish real-world accuracy or fairness.
+
+To reproduce the pilot from the repository root:
+
 ```bash
-# Launch Electron desktop UI
-cd source && npm start
-
-# Or run the MCP server standalone (for IDE agent hosts)
-cd source && npm run mcp
+node source/research/evaluation/benchmark.js
+node --test source/test/trustworthy*.test.js
 ```
 
-Platform-specific setup notes are available in [`source/MAC.md`](source/MAC.md) and [`source/FEDORA.md`](source/FEDORA.md).
+## Data and storage
 
----
+Glassline can store settings, pinned context and interview-session information locally. Sensitive text uses Electron's `safeStorage` when encryption is available. If it is unavailable or encryption fails, the current implementation warns and can store that text in plaintext; enable an appropriate OS keyring and check the app's environment before relying on at-rest encryption. Configured providers receive the information included in their prompts.
 
-## Evaluation and Known Limitations
+## Project layout
 
-Offline feedback uses length and keyword signals; it does not verify whether an answer is correct or relevant. A small synthetic pilot and its limitations are documented in [Evaluation Pilot Results](docs/EVALUATION_PILOT_RESULTS.md).
+| Path | Purpose |
+| --- | --- |
+| [`source/src/windows/assistant/`](source/src/windows/assistant/) | Desktop interface and renderer |
+| [`source/src/main-process/`](source/src/main-process/) | Electron application, IPC and companion server |
+| [`source/src/services/ai/interview-practice.js`](source/src/services/ai/interview-practice.js) | Practice questions, prompts and offline feedback |
+| [`source/src/mcp/`](source/src/mcp/) | MCP server |
+| [`source/research/evaluation/`](source/research/evaluation/) | Isolated scoring pilot |
+| [`source/test/`](source/test/) | Automated tests |
+| [`integrations/`](integrations/) | Agent configuration templates |
 
-## Connect Your Coding Agent in Minutes
+For more detail, see the [practice guide](docs/INTERVIEW_PRACTICE_GUIDE.md), [architecture guide](docs/ARCHITECTURE.md), and [source runbook](source/README.md).
 
-- **Cursor:** Workspace config is pre-generated in [`.cursor/mcp.json`](.cursor/mcp.json) and templated in [`integrations/cursor/mcp.json`](integrations/cursor/mcp.json). Enable the `glassline` server under Cursor Settings -> MCP.
-- **Claude Code:** Workspace MCP definition is in [`.mcp.json`](.mcp.json) with coaching instructions in [`CLAUDE.md`](CLAUDE.md) (template also in [`integrations/claude-code/.mcp.json`](integrations/claude-code/.mcp.json)).
-- **Antigravity:** Import [`integrations/antigravity/mcp_config.json`](integrations/antigravity/mcp_config.json) and load [`integrations/antigravity/SKILL.md`](integrations/antigravity/SKILL.md) as the coaching workflow skill.
-- **OpenAI Codex CLI:** Add [`integrations/codex/config.toml`](integrations/codex/config.toml) to `~/.codex/config.toml` or workspace `.codex/config.toml`; root agent conventions live in [`AGENTS.md`](AGENTS.md).
+## Provenance
 
-For machine-global configs (`~/.cursor/`, `~/.codex/`, `~/.gemini/antigravity/`), run:
-```bash
-cd source && npm run agents:setup -- --absolute
-```
-
----
-
-## Documentation Suite
-
-| Document | Audience & Focus |
-| :--- | :--- |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Deep dive into Electron main/preload/renderer boundaries, AI adapter contracts, prompt caching, and hybrid MCP + HTTP synchronization. |
-| [`docs/INTERVIEW_PRACTICE_GUIDE.md`](docs/INTERVIEW_PRACTICE_GUIDE.md) | Detailed walkthrough of the text-based Q&A practice loop, rubric dimensions, **"How to Respond Instead"** rewriting strategy, and study note retention. |
-| [`docs/AGENT_INTEGRATIONS.md`](docs/AGENT_INTEGRATIONS.md) | Step-by-step configuration, verification, and outbound CLI adapter setup for Cursor, Claude Code, Antigravity, and Codex. |
-| [`docs/API_AND_MCP_REFERENCE.md`](docs/API_AND_MCP_REFERENCE.md) | Complete specification of MCP tools/resources, Electron IPC channels, preload methods, and companion HTTP REST endpoints. |
-| [`source/README.md`](source/README.md) | Developer runbook, npm scripts, environment variables, and module map inside `source/`. |
-
----
-
-## Repository Structure
-
-```text
-glassline/
-├── README.md                              # Project overview & academic showcase
-├── CLAUDE.md                              # Claude Code agent instructions
-├── AGENTS.md                              # Codex & universal agent instructions
-├── .mcp.json                              # Claude Code project MCP configuration
-├── .cursor/mcp.json                       # Cursor workspace MCP configuration
-├── integrations/                          # Portable templates for all 4 supported agents
-│   ├── antigravity/                       # mcp_config.json + SKILL.md
-│   ├── claude-code/                       # .mcp.json
-│   ├── codex/                             # config.toml
-│   └── cursor/                            # mcp.json
-├── docs/                                  # Detailed architecture, practice, integration & API docs
-│   ├── ARCHITECTURE.md
-│   ├── INTERVIEW_PRACTICE_GUIDE.md
-│   ├── AGENT_INTEGRATIONS.md
-│   └── API_AND_MCP_REFERENCE.md
-└── source/                                # Application source, scripts, and Node test suite
-    ├── package.json
-    ├── scripts/
-    │   ├── run-mcp-server.js              # Stdio MCP server entrypoint
-    │   └── setup-agent-integrations.js    # Integration generator & --verify runner
-    ├── src/
-    │   ├── mcp/glassline-mcp-server.js    # JSON-RPC 2.0 MCP server implementation
-    │   ├── services/ai/
-    │   │   ├── interview-practice.js      # Question bank, prompts, evaluator, offline rubric
-    │   │   ├── cli-agent-service.js       # Contracts-compliant CLI adapter (claude/codex/agy/cursor)
-    │   │   ├── assistant-facade.js        # Provider-neutral AI execution & prompt builder facade
-    │   │   └── prompts.js                 # Central prompt definitions & exports
-    │   ├── main-process/                  # Electron boot, IPC handlers, companion HTTP bridge
-    │   └── windows/assistant/             # Desktop coaching studio HTML/CSS/preload/renderer
-    └── test/                              # Unit & integration test suites
-```
-
----
-
-## License & Provenance
-
-Glassline is distributed under the MIT License (`source/LICENSE`). Originally derived from Open-Cluely and adapted for transparent academic interview preparation, structured self-critique, and multi-agent software engineering workflows.
+Glassline is adapted from Open-Cluely. Review the upstream project's license and this repository's licensing information before redistributing or incorporating the code.
