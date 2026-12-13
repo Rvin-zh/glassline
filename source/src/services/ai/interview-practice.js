@@ -322,7 +322,7 @@ function scoreOfflineAnswer({ question, candidateAnswer, domain }) {
 
   if (words >= 35) {
     score += 2;
-    strengths.push(`Substantive explanation (${words} words) rather than a one-line fragment.`);
+    strengths.push(`Longer response (${words} words); check that the details are relevant.`);
   } else {
     gaps.push(`Response is very brief (${words} words); interviewers expect step-by-step reasoning and concrete specifics.`);
   }
@@ -330,7 +330,7 @@ function scoreOfflineAnswer({ question, candidateAnswer, domain }) {
   const hasStructure = /(first|second|then|because|trade-?off|situation|task|action|result|step|\n-|\n1\.)/i.test(text);
   if (hasStructure) {
     score += 1;
-    strengths.push('Shows structured reasoning or ordered transitions.');
+    strengths.push('Includes terms often used to structure an answer.');
   } else {
     gaps.push('Lacks explicit structure (e.g., Problem -> Approach -> Complexity/Trade-offs, or STAR for behavioral).');
   }
@@ -338,7 +338,7 @@ function scoreOfflineAnswer({ question, candidateAnswer, domain }) {
   const hasMetricsOrComplexity = /(o\(|latency|throughput|qps|p99|memory|percent|%|ms|sec|retry|evict|sharding|index|lock|consistent)/i.test(lower);
   if (hasMetricsOrComplexity) {
     score += 2;
-    strengths.push('References concrete technical mechanisms, metrics, or complexity bounds.');
+    strengths.push('Mentions terms related to technical mechanisms, metrics, or complexity.');
   } else {
     gaps.push('Add measurable details: time/space complexity, latency/scale targets, failure modes, or quantifiable impact.');
   }
@@ -346,7 +346,7 @@ function scoreOfflineAnswer({ question, candidateAnswer, domain }) {
   const hasEdgeCases = /(edge|empty|timeout|fail|null|overflow|concurrent|race|duplicate|stale)/i.test(lower);
   if (hasEdgeCases) {
     score += 1;
-    strengths.push('Considers failure modes or boundary conditions.');
+    strengths.push('Mentions terms related to failure modes or boundary conditions.');
   } else {
     gaps.push('Address edge cases and failure modes (timeouts, concurrency, empty/null inputs, or capacity limits).');
   }
@@ -369,8 +369,9 @@ function scoreOfflineAnswer({ question, candidateAnswer, domain }) {
   return [
     '## Evaluation & Rubric Score',
     `- **Overall Score:** ${score}/10 *(Built-in Heuristic Rubric — configure Gemini, Portkey, or a connected CLI agent for full LLM coaching)*`,
-    `- **Length & Clarity:** ${words >= 35 ? 'Adequate depth' : 'Too brief'} (${words} words)`,
-    `- **Structure & Signals:** ${hasStructure ? 'Structured' : 'Needs clearer framing'} | ${hasMetricsOrComplexity ? 'Concrete technical signals' : 'Missing metrics/complexity'}`,
+    '- **Note:** This offline estimate uses length and keywords. It does not check whether your answer is correct or relevant.',
+    `- **Length:** ${words >= 35 ? 'Longer response' : 'Brief response'} (${words} words)`,
+    `- **Structure & Signals:** ${hasStructure ? 'Structure terms found' : 'No structure terms found'} | ${hasMetricsOrComplexity ? 'Technical terms found' : 'No technical terms found'}`,
     '',
     '## Strengths & Gaps',
     '**Strengths:**',
