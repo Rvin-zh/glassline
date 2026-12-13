@@ -110,6 +110,10 @@ Platform-specific setup notes are available in [`source/MAC.md`](source/MAC.md) 
 
 ---
 
+## Evaluation and Known Limitations
+
+Offline feedback uses length and keyword signals; it does not verify whether an answer is correct or relevant. A small synthetic pilot and its limitations are documented in [Evaluation Pilot Results](docs/EVALUATION_PILOT_RESULTS.md).
+
 ## Connect Your Coding Agent in Minutes
 
 - **Cursor:** Workspace config is pre-generated in [`.cursor/mcp.json`](.cursor/mcp.json) and templated in [`integrations/cursor/mcp.json`](integrations/cursor/mcp.json). Enable the `glassline` server under Cursor Settings -> MCP.
