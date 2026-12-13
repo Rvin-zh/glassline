@@ -120,6 +120,7 @@ describe('Interview Practice service (offline fallback & AI adapter)', () => {
     });
     assert.equal(shortEval.success, true);
     assert.equal(shortEval.offline, true);
+    assert.match(shortEval.evaluation, /does not check whether your answer is correct or relevant/);
     assert.ok(shortEval.evaluation.includes('## Evaluation & Rubric Score'));
     assert.ok(shortEval.evaluation.includes('## How to Respond Instead (Model Answer)'));
     assert.ok(shortEval.evaluation.includes('## Actionable Improvement Plan'));
