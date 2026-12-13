@@ -11,3 +11,9 @@ test('pilot records keyword-negation failure without claiming fairness',()=>{
   assert.equal(report.results.lexical.identityExcludedByDesign.meanAbsoluteDelta,0);
   assert.match(report.limitations.join(' '),/not a fairness test/);
 });
+
+test('pilot exposes sensitivity to author-written paraphrases',()=>{
+  const report=run();
+  assert.equal(report.results.lexical.paraphrase.count,4);
+  assert.ok(report.results.lexical.paraphrase.meanAbsoluteDelta > 0);
+});
